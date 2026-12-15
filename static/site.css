@@ -1,0 +1,684 @@
+/*
+ * site.css for katelynleblancstudio.com
+ *
+ * Written new on 2026-12-14 (phase 1 of the static rebuild). Nothing here is
+ * copied from Squarespace's compiled stylesheets: every number below was
+ * measured on the captured pages (capture/2026-12-10/pages/<slug>/*-styles.json,
+ * behaviors/*.json) and is explained where it is not obvious. The reference
+ * stylesheets were read, never loaded, for three timings (slideshow arrow
+ * opacity, 600 ms; hover; arrow size 9x16).
+ *
+ * How the page is laid out, in one paragraph. Every "fluid" section is a CSS
+ * grid with one flexible edge track, 24 fixed tracks (8 on a phone) and one more
+ * edge track, 11 px gaps all round. The 24 centre tracks together are 82 % of
+ * the viewport wide on a desktop (9 % gutters, 129.6 px at 1440) and 88 % on a
+ * phone (6 % gutters, 23.4 px at 390). Rows are 2.15 % of that width tall on a
+ * desktop and at least 24 px on a phone, and grow to fit their content. Each
+ * block sits on grid lines read from the old page source (graph/page.json), so
+ * a block lands where it did on the old site at any width, not only at the two
+ * widths that were captured.
+ *
+ * Type on a phone (below 768 px) scales linearly with the viewport between the two
+ * widths first captured (390 and 1440): each size gives a + b*vw below, clamp()
+ * holds it to the measured range. From 768 px up the old site follows one rule,
+ * measured at 768, 1024, 1280, 1440, 1512, 1728 and 1920 (capture/2026-12-14-widths/):
+ * size = 16 px + k * vw, with no cap, and the rebuild used to flatten at 1440, which
+ * is why headings were too small on a MacBook. See the 768 px block just below.
+ *
+ * FONTS. Real families first (orpheus-pro, europa, Inter Tight) so the Adobe
+ * Fonts project, once its embed link is in graph/site.json, takes over with no
+ * CSS change. The fallbacks were chosen by measuring text widths in Chrome on a
+ * Mac against the captured widths (build log, 2026-12-14): Avenir matches
+ * Europa's paragraph width to the pixel; Bodoni 72 is within 5 % of Orpheus
+ * Pro on every string tried and is also a high-contrast light serif. Visitors
+ * without them get Helvetica / Georgia, which are wider.
+ */
+
+/* Fallback for Europa until the Adobe Fonts link is in: Avenir, shrunk 4 % so its
+ * widths land on Europa's. The median over 40 measured strings (nav, labels,
+ * paragraphs) was 1.0385 times too wide. size-adjust only touches this fallback
+ * face, never the real europa, so nothing changes once the real font loads. */
+@font-face {
+  font-family: "Europa fallback";
+  src: local("Avenir"), local("Avenir Next");
+  size-adjust: 96%;
+}
+
+/* ------------------------------------------------------------ tunables */
+:root {
+  --ink: #12231d;
+  --green: #55715f;
+  --terra: #c76857;
+  --cream: #f6eee9;
+  --white: #fff;
+  --dark: #0f2111;
+
+  --font-body: europa, "Europa fallback", Avenir, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-head: orpheuspro, orpheus-pro, "Bodoni 72", Didot, Georgia, "Times New Roman", serif;
+  --font-btn: "Inter Tight", Arial, Helvetica, sans-serif;
+
+  /* type: 390 px -> 1440 px, measured */
+  --fs-p: clamp(17.0128px, calc(16.7472px + 0.068114vw), 17.728px);
+  --fs-h2: clamp(48.4096px, calc(39.909px + 2.17966vw), 71.296px);
+  --fs-h3: clamp(34.2304px, calc(29.4488px + 1.22606vw), 47.104px);
+  --fs-h4: clamp(22.0768px, calc(20.4829px + 0.408686vw), 26.368px);
+  --fs-btn-l: clamp(18.7346px, calc(18.0174px + 0.183905vw), 20.6656px);
+  --fs-btn-m: clamp(16.8102px, calc(16.5977px + 0.054495vw), 17.3824px);
+  --fs-small: 16px;
+  --ls-p: calc(var(--fs-p) * 0.05);
+
+  --gap: 11px;
+  --gutter: 6vw;              /* 23.4 px at 390 */
+  --grid-share: 88;           /* % of the width the grid tracks fill */
+  --hdr-h: 110.77px;
+  --sec-pad: 28px;            /* fluid section, top and bottom */
+  --fade-ms: 1500ms;
+}
+@media (min-width: 768px) {
+  :root {
+    --gutter: 9vw;            /* 129.6 px at 1440; 69.1 at 768 and 172.8 at 1920, measured as the first grid track + gap */
+    --grid-share: 82;
+    /* Type, measured at seven widths (768 to 1920) on every text style: each fits 16px + k*vw to within 0.01 px.
+     * k: body 0.12, h4 0.72, h3 2.16, h2 3.84, large button 0.324, medium button 0.096.
+     * (h2 at 768, 1024, 1280, 1440, 1512, 1728, 1920 = 45.49, 55.32, 65.15, 71.30, 74.06, 82.36, 89.73.) */
+    --fs-p: calc(16px + 0.12vw);
+    --fs-h2: calc(16px + 3.84vw);
+    --fs-h3: calc(16px + 2.16vw);
+    --fs-h4: calc(16px + 0.72vw);
+    --fs-btn-l: calc(16px + 0.324vw);
+    --fs-btn-m: calc(16px + 0.096vw);
+    /* Section padding: 3.3 % of the width, but never less than it is at 1024 (33.8 px): the old page has 33.8 px at
+     * both 768 and 1024, then 42.2 at 1280, 47.5 at 1440, 49.9 at 1512, 57.0 at 1728, 63.4 at 1920. A section with
+     * custom height N gets N/33 of it (--pk): the footer (10) is 1vw, Overview's last band (20) 2.2vw. */
+    --sec-pad: calc(max(100vw, 1024px) * 0.033);
+    /* Header: logo 105 px tall plus 1vw above and below (133.8 at 1440, 135.2 at 1512, 143.4 at 1920). */
+    --hdr-h: calc(104.98px + 2vw);
+  }
+}
+/* 768 to 799 px: the old site still shows its menu button there (its header switches to a nav row at 800 px; the
+ * mobile rules apply up to 799 on a mouse device). The header is 6vw padded all round and the desktop-size logo stays
+ * (197.1 px tall at 768 with the 318.8 px logo). */
+@media (min-width: 768px) and (max-width: 799px) {
+  :root { --hdr-h: calc(104.98px + 12vw); }
+}
+
+/* ------------------------------------------------------------ base */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-p);
+  line-height: 1.8;
+  letter-spacing: var(--ls-p);
+  min-height: 100vh;       /* the old pages are never shorter than the window (Join Email List: 1024 at 768x1024, 1080 at 1080) */
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
+main { flex: 1 0 auto; }
+img { display: block; max-width: 100%; }
+a { color: inherit; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ------------------------------------------------------------ header
+ * Absolute, so it scrolls away with the page (behaviors/menu.json: top 0, then
+ * -700 after a 700 px scroll). White so a hero photo that starts at y 0 shows
+ * from y 134 down, which is how the old page looks. */
+.hdr {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+  height: var(--hdr-h);
+  background: var(--white);
+  padding: 0 var(--gutter);
+}
+.hdr-in { height: 100%; display: flex; align-items: center; justify-content: space-between; }
+.hdr-logo { display: inline-block; width: 194.33px; line-height: 0; }
+.hdr-logo img { width: 100%; height: auto; }
+.hdr-nav { display: none; }
+.hdr-nav a {
+  display: flex; align-items: center;
+  padding: calc(var(--fs-p) * 0.1) 0;
+  color: var(--green); text-decoration: none; text-transform: none;
+  line-height: 1.8; border-bottom: 1px solid transparent;
+}
+.hdr-nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 0.35em; text-decoration-thickness: 1px; }
+.burger {
+  width: 47px; height: 37px; padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--green); position: relative;
+}
+.burger span, .burger::before, .burger::after {
+  content: ""; position: absolute; left: 6px; right: 6px; height: 2px; background: currentColor;
+}
+.burger::before { top: 7px; }
+.burger span { top: 17px; }
+.burger::after { top: 27px; }
+body.menu-open .burger span { opacity: 0; }
+body.menu-open .burger::before { top: 17px; transform: rotate(45deg); }
+body.menu-open .burger::after { top: 17px; transform: rotate(-45deg); }
+.burger { z-index: 21; }
+body.menu-open .hdr { position: fixed; z-index: 30; }
+.menu-ov {
+  position: fixed; inset: 0; z-index: 20; background: var(--white);
+  padding-top: calc(var(--hdr-h) + 40px);   /* the old menu's links sit 20 px below the centre of the space under the header */
+  display: none; align-items: center; justify-content: center; text-align: center;
+}
+body.menu-open .menu-ov { display: flex; }
+.menu-ov a {
+  display: block; font-size: 33.15px; line-height: 1; letter-spacing: 0.03em;
+  color: var(--ink); text-decoration: none; padding: 11.7px 0;
+}
+@media (min-width: 768px) {
+  .hdr-logo { width: 318.8px; }
+}
+/* the nav row starts at 800 px (old site: its mobile header rules end at 799, measured: burger at 768, links at 1024);
+ * its links are 3.5vw apart (50.4 px at 1440, 35.8 at 1024). Between 768 and 799 the header keeps the phone's 6vw padding. */
+@media (min-width: 768px) and (max-width: 799px) { .hdr { padding: 0 6vw; } }
+@media (min-width: 800px) {
+  .hdr-nav { display: flex; gap: 3.5vw; }
+  .burger, .menu-ov { display: none !important; }
+}
+
+/* ------------------------------------------------------------ sections */
+.sec {
+  position: relative;
+  container-type: inline-size;
+  background: var(--sec-bg, var(--white));
+  color: var(--sec-text, var(--ink));
+}
+.sec--first { padding-top: var(--hdr-h); }
+.th-white, .th-white-bold { --sec-bg: #fff; --sec-text: var(--ink); --sec-head: var(--ink); }
+.th-bright-inverse { --sec-bg: #fff; --sec-text: var(--ink); --sec-head: var(--terra); }
+.th-light-bold { --sec-bg: var(--cream); --sec-text: var(--ink); --sec-head: var(--terra); }
+.th-dark { --sec-bg: var(--dark); --sec-text: #fff; --sec-head: #fff; }
+.th-black { --sec-bg: var(--ink); --sec-text: #fff; --sec-head: #fff; }
+
+.sec-bg { position: absolute; inset: 0; overflow: hidden; background: var(--sec-bg); }
+.sec-bg picture, .sec-bg img { display: block; width: 100%; height: 100%; }
+.sec-bg img { object-fit: cover; }
+.sec-ov { position: absolute; inset: 0; background: var(--sec-bg); }
+
+/* medium hero (Contact, Branding, Lifestyle). Measured at 390, 768, 1024, 1280, 1440, 1512, 1728 and 1920 on Contact:
+ * the section is at least 66vh tall (557.0 at 390x844, 675.8 at 768x1024, 506.9 at 1024x768) and otherwise as tall as
+ * its content: header + two section paddings above the grid, two paddings (+ the 6vw arch) below, which is
+ * 133.8 + 95.0 + 207.3 + 181.4 = 617.5 at 1440 and 640.4 at 1512 (66vh would only be 567.6 there). Content is
+ * centred inside that when the min height is the bigger. The earlier "66vh + 23.47 px" was a fit to 1440x900 only.
+ * Never use vh for anything but the floor. */
+.sec--medium { min-height: 66vh; }
+
+/* rounded divider: the bottom 6vw of the section is cut by a shallow arch.
+ * The old site clips the photo with a path (objectBoundingBox 0,.862 curving to
+ * .5,1 and back to 1,.862). This draws the same curve in the colour of the
+ * section underneath, which is white on the only page that uses it so far. */
+.sec--divider { padding-bottom: 6vw; }
+.sec-divider {
+  position: absolute; left: 0; right: 0; bottom: -1px; height: calc(6vw + 1px); z-index: 2; pointer-events: none;
+}
+.sec-divider svg { display: block; width: 100%; height: 100%; }
+.sec-divider path { fill: var(--divider-fill, #fff); }
+
+/* footer: custom height 10 on the old page; the measured padding is 14.3 px on a desktop, 8 px on a phone */
+.sec--tight { --sec-pad: 8px; }
+@media (min-width: 768px) { .sec--tight { --sec-pad: calc(max(100vw, 1024px) * 0.01); } }   /* custom height 10 = 1vw: 14.4 px at 1440, 15.1 at 1512, 19.2 at 1920, 10.2 at 768 and 1024 */
+
+/* ------------------------------------------------------------ fluid grid */
+.fg {
+  --cw: calc(100cqw * var(--grid-share) / 100);
+  position: relative; z-index: 1;
+  display: grid;
+  column-gap: var(--gap); row-gap: var(--gap);
+  grid-template-columns: minmax(0, 1fr) repeat(8, calc((var(--cw) - 7 * var(--gap)) / 8)) minmax(0, 1fr);
+  grid-template-rows: repeat(var(--rows-m), minmax(24px, auto));
+  padding: calc(var(--sec-pad) * var(--pk, 1)) 0;   /* --pk: a section's custom height / 33 (Overview's last band, About's two bands) */
+  align-items: stretch;
+}
+.sec--divider > .fg, .sec--medium > .fg { align-self: center; }
+.sec--medium { display: flex; align-items: center; }
+.sec--medium > .fg { width: 100%; }
+@media (min-width: 768px) {
+  .fg {
+    grid-template-columns: minmax(0, 1fr) repeat(24, calc((var(--cw) - 23 * var(--gap)) / 24)) minmax(0, 1fr);
+    grid-template-rows: repeat(var(--rows-d), minmax(calc(var(--cw) * 0.0215), auto));
+  }
+}
+.sec--medium > .fg { padding-top: calc(var(--sec-pad) * 2); padding-bottom: calc(var(--sec-pad) * 2); }
+.fb {
+  grid-area: var(--am); z-index: var(--zm);
+  display: flex; flex-direction: column; justify-content: var(--vm, flex-start);
+  min-width: 0; min-height: 0;
+}
+@media (min-width: 768px) { .fb { grid-area: var(--ad); z-index: var(--zd); justify-content: var(--vd, flex-start); } }
+.fb > * { align-self: stretch; }
+/* Phone audit 2026-12-14 (class C, found at 360 only): the rows are fixed (24 px), so the Home "about me"
+ * paragraph, which wraps to a ninth line below about 375 px, ran over the button. Below 375 px the last
+ * row of that section is 40 px taller and the button sits on its floor, 26 px clear of the text at 360. */
+@media (max-width: 374px) {
+  .page-home .fg[style*="--rows-m:24"] { grid-template-rows: repeat(23, minmax(24px, auto)) 64px; }
+  .page-home .fg[style*="--rows-m:24"] > .fb:has(> .btn--stretch) { justify-content: flex-end; }
+  .page-home .fg[style*="--rows-m:24"] .btn--stretch { height: 59px; }
+  /* About: the bio is a line or two longer at 360 and its rows grow to fit, so it ended almost on the cream edge (50 px clear at 390). */
+  .page-about-1 .sec--first .fg { padding-bottom: 40px; }
+}
+
+/* ------------------------------------------------------------ rich text */
+/* A word longer than its column breaks instead of running out of it: the footer's e-mail address at 768 and 1024 (the old page
+ * wraps it after the "@"; here it ran past the right edge of the window). */
+.rte { overflow-wrap: break-word; }
+.rte > * { margin: 0; }
+.rte h1, .rte h2, .rte h3, .rte h4 { font-family: var(--font-head); font-weight: 400; margin: 32px 0; letter-spacing: 0; }
+.rte h2 { font-size: var(--fs-h2); line-height: 1.2208; color: var(--sec-head, var(--ink)); }
+.rte h3 { font-size: var(--fs-h3); line-height: 1.2992; color: var(--sec-head, var(--ink)); }
+.rte h4 { font-size: var(--fs-h4); line-height: 1.3664; color: var(--sec-head, var(--ink)); }
+.rte p { margin: 16px 0; font-size: var(--fs-p); line-height: 1.8; }
+.rte p.t-small { font-size: var(--fs-small); line-height: 1.8; }
+.rte > :first-child { margin-top: 0; }
+.rte > :last-child { margin-bottom: 0; }
+.rte em { font-style: italic; }
+.rte a { color: inherit; }
+.th-dark .rte a, .th-black .rte a { color: var(--cream); }
+.ta-center { text-align: center; }
+.ta-left { text-align: left; }
+.ta-right { text-align: right; }
+/* Departure from the old site (Taylor, 12/14): on a phone the footer stacks into one
+ * centred column, but the old page kept the email right-aligned there, so it sat
+ * off-centre under the logo. Centre footer text below the 768 px breakpoint. */
+@media (max-width: 767px) { footer .ta-right, footer .ta-left { text-align: center; } }
+.tc-dark-accent { color: var(--green); }
+.tc-black { color: var(--ink); }
+.tc-accent { color: var(--terra); }
+
+/* ------------------------------------------------------------ buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; text-align: center;
+  text-decoration: none; cursor: pointer; letter-spacing: 0; line-height: normal; white-space: nowrap;
+  transition: opacity 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+/* secondary: solid terracotta pill, Europa */
+.btn--secondary {
+  background: var(--terra); color: #fff; border: 0 solid #fff; border-radius: 300px;
+  font-family: var(--font-body); font-size: var(--fs-btn-l); padding: 0 32px;
+  min-height: 59px;
+}
+.btn--secondary:hover { opacity: 0.8; }
+/* the 59 px floor is the phone's; on a desktop the pill is exactly its grid area's height (46.0 at 768, 56.1 at 1280, 61.8 at 1440, 78.7 at 1920) */
+@media (min-width: 768px) { .btn--secondary { min-height: 0; } }
+/* primary: terracotta outline, square, Inter Tight */
+.btn--primary {
+  background: transparent; color: var(--terra); border: 2px solid var(--terra); border-radius: 0;
+  font-family: var(--font-btn); font-weight: 500; font-size: var(--fs-btn-m); padding: 20.8px 33.6px;
+}
+.btn--primary:hover { background: var(--terra); color: #fff; }
+/* A stretched button fills its grid area. The old buttons wrapped their label onto two lines whenever the area was
+ * narrower than label + 2 x 46.4 px padding: "let's connect" on Overview at every width from 768 to 1920 (area 166
+ * px at 1280, 188 at 1440, 227 at 1728 against a one-line pill of about 200 to 255 px), "about me" on Home at 768 and
+ * 1024, and all of them on a phone. Katelyn asked for them on one line (12/14); the pill keeps the label on one line
+ * and grows past its area, centred on it, when the area is narrower. Where the area is wide enough nothing changes. */
+.btn--stretch { padding: 0 46.4px; white-space: nowrap; line-height: 1.15; width: 100%; min-width: max-content; height: 100%; align-self: center !important; }
+.btn-row { display: flex; justify-content: center; }
+
+/* ------------------------------------------------------------ image blocks */
+.blk-image { display: block; width: 100%; height: 100%; position: relative; overflow: hidden; }
+.blk-image picture, .blk-image img { display: block; width: 100%; height: 100%; }
+.blk-image img { object-fit: cover; }
+.blk-image--contain { display: flex; align-items: center; justify-content: center; }
+.blk-image--contain img { object-fit: contain; height: auto; max-height: 100%; }
+.blk-image--circle { border-radius: 50%; height: auto; aspect-ratio: 1; align-self: center; }
+.blk-image--arch { border-radius: 999px 999px 0 0; }
+.fb > .blk-image--circle { align-self: center; }
+a.blk-image { transition: opacity 0.2s ease; }
+a.blk-image:hover { opacity: 0.65; }
+
+/* ------------------------------------------------------------ footer */
+.blk-social { display: flex; align-items: center; justify-content: center; gap: 14px; height: 100%; }
+@media (min-width: 768px) { .blk-social { justify-content: flex-end; } }
+.blk-social a { display: block; width: 24px; height: 24px; color: #fff; transition: opacity 0.2s ease; }
+.blk-social a:hover { opacity: 0.8; }
+.blk-social svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ------------------------------------------------------------ classic section
+ * The older stacked kind: blocks run top to bottom, 17 px apart, inside the
+ * content width. */
+.classic { padding: 44.8px var(--gutter) 27.4px; }
+/* Desktop: the section padding (3.3vw, 42.2 px at 1280, 33.8 at 768 and 1024), not a fixed 59.1 / 58.8. Measured on Home's last band
+ * where its content decides the height (258.8 at 1280, 283.2 at 1024): heading 42.2 px below the top, 59.3 px under the
+ * button, which is that padding plus the button's own 17 px. The fixed 59 px hid the difference at 1440 only because the
+ * 33vh floor was the taller. */
+@media (min-width: 768px) { .classic { padding: var(--sec-pad) var(--gutter); } }
+.classic > .cb { margin-bottom: 17px; }
+.classic > .cb:last-child { margin-bottom: 0; }
+.cb--button { padding: 17.1px 0 17.5px; margin-bottom: 0 !important; }
+
+/* ------------------------------------------------------------ classic gallery (square grid)
+ * Measured on /families at 1440 and 390 (capture pages/families/*-images.json, *-styles.json):
+ * 5 columns on a desktop, 2 on a phone, 3 px between tiles both ways, tiles 233.75 px square on
+ * a desktop (the grid is the 82 % content width, 1180.8 px) and 170.1 px on a phone (88 %,
+ * 343.2 px). Each tile holds its photo whole, centred (fit "contain"), so a portrait shows white
+ * bars at the sides. The grid also keeps one 3 px gap under its last row: 5 rows end at
+ * 181.3 + 5 x 236.75 on a desktop, as the old page did. The section is padded 47.4 px above
+ * and below on a desktop (44.8 and 27.4 on a phone) instead of the 59.1 px the Home band uses. */
+.sec--classic .classic:has(.gal) { padding-top: 44.8px; padding-bottom: 27.4px; }
+@media (min-width: 768px) { .sec--classic .classic:has(.gal) { padding-top: var(--sec-pad); padding-bottom: var(--sec-pad); } }
+.gal {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gal-gap, 3px);
+  padding-bottom: var(--gal-gap, 3px);
+}
+@media (min-width: 768px) { .gal { grid-template-columns: repeat(var(--per-row, 5), minmax(0, 1fr)); } }
+.gal-cell { aspect-ratio: 1 / 1; min-width: 0; }
+/* the text block under the grid (an empty paragraph on the old page) has 17 px above and below its line */
+.classic:has(.gal) > .cb:not(.cb--gallery) { padding: 17px 0; }
+.classic:has(.gal) .rte p::after { content: "\200b"; }
+.gal-cell { position: relative; }
+.gal-item { display: block; position: absolute; inset: 0; cursor: pointer; text-decoration: none; }
+.gal-item picture { display: contents; }
+/* contain: the img box itself is the fitted photo (full width if landscape, full height if portrait),
+ * centred, so it measures like the old tile's image. cover: crops to the focal point instead. */
+.gal--contain .gal-img { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; }
+.gal--contain .gal-img.is-land { width: 100%; height: auto; }
+.gal--contain .gal-img.is-port { width: auto; height: 100%; }
+.gal--cover .gal-img { width: 100%; height: 100%; object-fit: cover; }
+.gal-item:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
+
+/* ------------------------------------------------------------ slideshow */
+.ss { position: relative; height: 100vh; overflow: hidden; background: var(--white); }
+.ss-slide {
+  position: absolute; inset: 0; opacity: 0; visibility: hidden;
+  transition: opacity var(--ss-fade, 400ms) cubic-bezier(0.2, 0.6, 0.3, 1), visibility 0s linear var(--ss-fade, 400ms);
+}
+.ss-slide.is-active { opacity: 1; visibility: visible; transition-delay: 0s; }
+.ss-slide picture, .ss-slide img { display: block; width: 100%; height: 100%; }
+.ss-slide img { object-fit: cover; }
+.ss-ov { position: absolute; inset: 0; pointer-events: none; background: var(--sec-bg); z-index: 2; }
+.ss-btn {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 3;
+  width: 27px; height: 32px; padding: 8px; border: 0; background: none; cursor: pointer;
+  color: #fff; opacity: 0.75; transition: opacity 600ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ss-btn:hover, .ss-btn:focus-visible { opacity: 1; }
+.ss-btn svg { display: block; width: 9px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1px; stroke-miterlimit: 10; }
+.ss-prev { left: 20px; padding: 8px 10px 8px 8px; }
+.ss-next { right: 20px; padding: 8px 8px 8px 10px; }
+
+/* ------------------------------------------------------------ masonry (shared with the gallery pages) */
+/* Branding and Lifestyle. Measured: the list is as wide as the header (9vw / 6vw side
+ * gutters), starts one gutter below the header and ends one gutter above the footer;
+ * 3 columns 376 px wide with 26.4 px gaps at 1440, 2 columns 170.1 px with 3 px gaps
+ * at 390; row gaps measured 26.6 (desktop) and 3.5 (phone, alternating 3 and 4 on the old page). Each figure is placed absolutely from numbers the build computed (column, the
+ * height of the photos above it in column widths, how many there are), so position and
+ * height stay exact at any width. */
+.sec--masonry { display: flow-root; min-height: 0; }
+.mas { container-type: inline-size; margin: 0 var(--gutter); }
+.mas-list {
+  --g: 3px; --gv: 3.5px; --n: 2;
+  --cw: calc((100cqw - (var(--n) - 1) * var(--g)) / var(--n));
+  position: relative; margin: var(--gutter) 0;
+  height: calc(var(--Hm) * var(--cw) + (var(--Nm) - 1) * var(--gv));
+}
+.mas-item {
+  position: absolute; margin: 0; width: var(--cw);
+  left: calc(var(--cm) * (var(--cw) + var(--g)));
+  top: calc(var(--ym) * var(--cw) + var(--nm) * var(--gv));
+  height: calc(var(--hm) * var(--cw));
+}
+.mas-item picture, .mas-item img { display: block; width: 100%; height: 100%; }
+.mas-item img { object-fit: cover; }
+/* Column count and gap at the widths measured 12/14 (capture/2026-12-14-widths, plus read-only probes of /branding at
+ * 770, 776, 790, 799, 800, 832, 896, 900, 960, 1000, 1023, 1100): the old page has 2 columns at exactly 768 (gap 7.0 px,
+ * as the phone but wider gaps) and 3 columns from 770 up. The gap between photos, across and down, is about 1.4vw from
+ * 770 to 999 (11 px at 770 and 800, 12 at 900, 14 at 960) and 1.85vw from 1000 up (18 at 1000, 18.5 at 1024, 23 at 1280,
+ * 26.5 at 1440, 28 at 1512, 32 at 1728, 35.5 at 1920). Whether the old script switches at 769 or 770 was not probed. */
+@media (min-width: 768px) and (max-width: 768px) { .mas-list { --g: 7px; --gv: 7.5px; } }
+@media (min-width: 769px) {
+  .mas-list {
+    --g: 1.4vw; --gv: 1.4vw; --n: 3;
+    height: calc(var(--Hd) * var(--cw) + (var(--Nd) - 1) * var(--gv));
+  }
+  .mas-item {
+    left: calc(var(--cd) * (var(--cw) + var(--g)));
+    top: calc(var(--yd) * var(--cw) + var(--nd) * var(--gv));
+    height: calc(var(--hd) * var(--cw));
+  }
+}
+/* across: the photo widths (the old script rounds them to whole pixels) give 1.8vw (395 at 1512, 451 at 1728, 502 at 1920);
+ * down: the measured row gaps average 1.85vw (27.9 at 1512). */
+@media (min-width: 1000px) { .mas-list { --g: calc(1.8vw + 0.5px); --gv: 1.85vw; } }   /* + 0.5 px keeps 1440 where the 12/10 capture measured it: 26.4 across, 26.6 down */
+
+/* ------------------------------------------------------------ contact form */
+.cform { width: 100%; font-size: var(--fs-p); }
+.cform fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.cform .f { margin: 0 0 20px; display: block; }
+.cform .f-label { display: inline-block; line-height: 1.8; }
+/* The group title and its "(required)" are two flex items that wrap (title, then the mark on a second
+ * line when the title fills the row, as on a phone), 4 px padding under, 6 px before the first option. */
+.cform legend.f-label { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; width: max-content; max-width: 100%; padding: 0 0 4px; float: none; }
+.cform legend.f-label .req { margin-left: 0; }
+/* 390 px phone: the stand-in font runs 3 px wider than Europa and would break the title onto a second line; the real one fits on one. */
+@media (min-width: 380px) { .cform legend.f-label > span:first-child { white-space: nowrap; } }
+.cform .f-label + .f-control { margin-top: 4px; }
+.cform .req { display: inline-block; font-size: 16px; line-height: 28.8px; opacity: 0.7; letter-spacing: 0.05em; margin-left: 8px; }
+.cform .f-group-title { display: block; line-height: 1.8; margin-bottom: 8px; }
+.cform .f-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-bottom: 20px; }
+.cform .f-pair .f { margin: 0; }
+.cform .f-caption { display: block; font-size: 16px; line-height: 28.8px; letter-spacing: 0.05em; padding: 1px 2px 0; margin-bottom: 0; height: 30.8px; white-space: nowrap; }
+.cform .f-caption .req { line-height: 16px; }
+/* Phone audit 2026-12-14 (class C, 360 only): "First Name (required)" is wider than its half-width column and
+ * ran into "Last Name (required)", which spilled past the right edge of its field. Smaller type below 380 px. */
+@media (max-width: 379px) {
+  .cform .f-caption, .cform .f-caption .req { font-size: 14px; letter-spacing: 0.02em; }
+  .cform .f-caption .req { margin-left: 5px; }
+}
+.cform input[type="text"], .cform input[type="email"], .cform select, .cform textarea {
+  display: block; width: 100%; font: inherit; letter-spacing: inherit; color: var(--ink);
+  background: var(--cream); border: 1px solid var(--cream); border-radius: 31px;
+  padding: 10px 20px; line-height: 1.8; margin: 0; appearance: none; -webkit-appearance: none;
+  transition: background-color 0.2s ease;
+}
+.cform input:hover, .cform select:hover, .cform textarea:hover { background-color: rgba(246, 238, 233, 0.6); }
+.cform input:focus, .cform select:focus, .cform textarea:focus { outline: 2px solid var(--green); outline-offset: 2px; }
+.cform textarea { height: 100px; resize: vertical; }
+.cform select {
+  padding-right: 42px; color: rgba(18, 35, 29, 0.55);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 12'%3E%3Cpolyline points='1,1 10,10 19,1' fill='none' stroke='%2312231d' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 20px center; background-size: 18px 11px;
+}
+.cform select.has-value { color: var(--ink); }
+.cform .opts { margin-top: 6px; }
+.cform .opt { display: flex; align-items: center; gap: 11px; height: 28.8px; margin-bottom: 25px; font-size: 16px; letter-spacing: 0.05em; line-height: 28.8px; cursor: pointer; }
+.cform .opt input {
+  appearance: none; -webkit-appearance: none; flex: none; width: 25px; height: 25px; margin: 0;
+  border: 1px solid var(--ink); border-radius: 50%; background: var(--cream); cursor: pointer;
+}
+.cform .opt input:checked { background: radial-gradient(circle, var(--ink) 0 38%, var(--cream) 42%); }
+.cform .opts-wrap { margin-bottom: -2px; }
+.cform .submit { margin-top: 0; }
+.cform .btn--primary { cursor: pointer; }
+.cform .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.cform .msg-error { margin-top: 16px; color: var(--terra); font-size: 16px; }
+.cthanks { padding: 8px 0 0; }
+.cthanks h4 { font-family: var(--font-head); font-weight: 400; font-size: var(--fs-h4); line-height: 1.3664; margin: 0 0 8px; letter-spacing: 0; }
+.cthanks p { margin: 0; }
+.cthanks .preview-note { margin-top: 16px; font-size: 14px; opacity: 0.6; }
+[hidden] { display: none !important; }
+
+/* ------------------------------------------------------------ overview, about, newsletter
+ * Overview: the tertiary "view gallery" pill (terracotta outline, Inter Tight, 25.6 px side
+ * padding; 15.65 px on a desktop, 15.80 on a phone) and the hero's rounded edge, which
+ * sits on the cream band below it (the Contact hero's sits on white). */
+.btn--tertiary {
+  background: transparent; color: var(--terra); border: 2px solid var(--terra); border-radius: 300px;
+  font-family: var(--font-btn); font-weight: 500; font-size: clamp(15.6544px, calc(15.8505px - 0.013619vw), 15.7974px);
+  padding: 0 25.6px;
+}
+/* 768 and up: 15.68 px through 1280, then it falls slowly (15.654 at 1440, 15.637 at 1512, 15.585 at 1728, 15.539 at 1920;
+ * measured on "view gallery"): 15.68 minus 0.000225 px per px of width past 1280. */
+@media (min-width: 768px) { .btn--tertiary { font-size: min(15.68px, calc(15.68px - (100vw - 1280px) * 0.000225)); } }
+.btn--tertiary:hover { background: var(--terra); color: #fff; }
+.btn--tertiary.btn--stretch { padding: 0 25.6px; }
+.page-photography-overview .sec--divider { --divider-fill: var(--cream); }
+/* DEPARTURE FROM THE OLD SITE (Katelyn, 12/14, "the background photo a little higher so the two girls are behind the text"):
+ * Overview's last band ("Ready to book your photo shoot?", section 657e198c). The old band is a 7.3:1 strip cut from a
+ * 3:2 photo and shows it at object-position 45.41% 32.02% (the photographer's focal point, which the rebuild matched to
+ * the pixel), so the two children's heads sit at the bottom edge, below the heading. 40% instead of 32.02% (the x stays)
+ * shows 8 percent of the photo's spare height lower down, i.e. the photo sits 54 px higher at 1280, 64 px at 1512, 74 px
+ * at 1728 and 82 px at 1920. Measured on the photo (1600 x 1067: girl's hair from y 360, boy's head from y 400) and on the
+ * heading box (top 2.2vw, 63 px tall at 1512): at 40% the girl's head tops out 18 to 21 px below the band's top edge (not
+ * cropped) and the boy's head starts 51 to 69 px down, well inside the heading's height at every width from 1280 to 1920.
+ * Phones keep the old position (the strip there is a different shape). */
+@media (min-width: 768px) {
+  .page-photography-overview [data-section="657e198c7f966be9cffc94d6"] .sec-bg img { object-position: 45.41% 40% !important; }
+}
+/* "small" section height: at least a third of the window (297 px at 900, 278.5 at 844), content centred. */
+.sec--small { min-height: 33vh; display: flex; align-items: center; }
+/* A section with its own "custom" height N (Overview's last band 22, About's two bands, the footer 10) is at least N vh
+ * tall: Overview's last band is 225.3 px at 768x1024 (22 x 10.24), more than its content, and 203, 198 and 180 px (content)
+ * at the shorter windows. Content centred, as the small ones. */
+.sec--fluid[style*="--pk"]:not(.sec--medium):not(.sec--small) { min-height: calc(var(--pk) * 33vh); display: flex; align-items: center; }
+.sec--fluid[style*="--pk"]:not(.sec--medium):not(.sec--small) > .fg { width: 100%; }
+.sec--tight { min-height: 10vh; }
+.sec--small > .fg, .sec--small > .classic { width: 100%; }
+
+/* Masks keep their own shape inside the block, centred: a circle is as wide as the block's shorter
+ * side; an arch keeps its photo's ratio and is the largest such box that fits (405 x 607 in a
+ * 436 x 607 block on About, 436 x 654 in 436 x 680 on Overview). The mask class is named for the
+ * graph's mask, "arched-window". */
+.blk-image--arched-window { border-radius: 999px 999px 0 0; }
+.fb:has(> .blk-image--circle, > .blk-image--arched-window) { container-type: size; }
+.fb > .blk-image--circle { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); aspect-ratio: auto; align-self: center; }
+.fb > .blk-image--arched-window { width: min(100cqw, calc(100cqh * var(--arn, 1))); height: min(100cqh, calc(100cqw / var(--arn, 1))); align-self: center; }
+
+/* About: the Instagram slider. A strip as tall as half the block's width; each slide is as wide
+ * as its photo at that height (540 and 720 px on a desktop); the arrows are 44 x 60 translucent
+ * boxes on the edges at mid-height. Without script the strip scrolls sideways. */
+.igs { position: relative; width: 100%; aspect-ratio: 2 / 1; flex: none; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.igs::-webkit-scrollbar { display: none; }
+.js .igs { overflow: hidden; }
+.igs-track { display: flex; height: 100%; width: max-content; transition: transform 500ms cubic-bezier(0.25, 0.46, 0.45, 0.94); will-change: transform; }
+.igs-slide { display: block; flex: none; height: 100%; aspect-ratio: var(--ar); position: relative; }
+.igs-slide picture, .igs-slide img { display: block; width: 100%; height: 100%; }
+.igs-slide img { object-fit: cover; }
+.igs-btn {
+  display: block; position: absolute; top: 50%; margin-top: -30px; z-index: 3; width: 44px; height: 60px; padding: 10px; border: 0;
+  background: rgba(0, 0, 0, 0.12); color: #fff; cursor: pointer; transition: background-color 200ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.igs-btn:hover { background: rgba(0, 0, 0, 0.2); }
+.igs-prev { left: 0; }
+.igs-next { right: 0; }
+.igs-btn svg { display: block; width: 24px; height: 24px; margin: 8px 0; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.igs-btn[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+.igs-btn[aria-disabled="true"]:hover { background: rgba(0, 0, 0, 0.12); }
+@media (prefers-reduced-motion: reduce) { .igs-track { transition: none; } }
+
+/* Join Mailing List: Subscribe heading, one line of text, a square email box and a square black
+ * Sign Up button (a phone puts the button under the box). Block padding 17 px, no gap between blocks. */
+.page-newsletter .classic { padding: 27.84px var(--gutter); }
+@media (min-width: 768px) { .page-newsletter .classic { padding: var(--sec-pad) var(--gutter); } }   /* 3.3 % of the width (47.5 px at 1440), as every section: measured 42.2 at 1280, 57 at 1728 */
+.page-newsletter .classic > .cb { margin: 0 -17px; padding: 17px; }
+.page-newsletter .classic > .cb--nl { padding-bottom: 33px; }   /* the old form block is 16 px taller than its content */
+@media (min-width: 768px) { .page-newsletter .classic > .cb:first-child { padding-top: 0; } }
+.nl { text-align: center; }
+.nl-head { width: 85%; margin: 0 auto; }
+.nl-title { font-family: var(--font-head); font-weight: 400; font-size: var(--fs-h3); line-height: 1.2; color: #272727; margin: 0 0 16px; letter-spacing: 0; }
+.nl-desc { color: #222; }
+.nl-desc p { margin: 16px 0; font-size: var(--fs-p); line-height: 1.8; }
+.nl-body { padding-bottom: 16px; }
+.nl-fields, .nl-submit { display: inline-block; margin-top: 16px; padding: 8px 4px; vertical-align: top; }
+.nl-fields { width: 288px; }
+.nl-field input {
+  display: block; width: 100%; margin: 0; padding: 22.4px 32px; border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 0; background: #fff;
+  color: #000; font: inherit; line-height: 19.2px; letter-spacing: inherit; appearance: none; -webkit-appearance: none;
+}
+.nl-field input::placeholder { color: rgba(0, 0, 0, 0.3); opacity: 1; }
+.nl-field input:focus { outline: 2px solid #272727; outline-offset: 2px; }
+.nl-btn {
+  display: inline-block; margin: 0; padding: 22.4px 32px; border: 2px solid #272727; border-radius: 0; background: transparent; color: #272727;
+  font-family: var(--font-btn); font-weight: 500; font-size: var(--fs-btn-m); line-height: 19.2px; cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.nl-btn:hover { background: #272727; color: #fff; }
+.nl .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.nl-thanks { padding: 8px 0; text-align: center; }
+.nl-thanks p { margin: 0; }
+.nl-thanks .preview-note { margin-top: 16px; font-size: 14px; opacity: 0.6; }
+
+/* ------------------------------------------------------------ fade-in
+ * Every block and header item fades in over 1.5 s (ease) the first time it
+ * scrolls into view, 0.02 s later per block down the page (behaviors/fadein.json).
+ * Only when script runs, so the page is complete without it. */
+.js .fx { opacity: 0; transition: opacity var(--fade-ms) ease var(--fx-delay, 0.2s); }
+.js .fx.in { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .js .fx { opacity: 1; transition: none; }
+  .ss-slide { transition: none; }
+}
+
+/* ============================================================ LIGHTBOX (grid galleries)
+ * Measured on /families (behaviors/lightbox.json, lightbox-families-*.png): a full-screen
+ * overlay, black at 95 % opacity; the photo is fitted inside a box inset 2 % of the viewport
+ * height from the top and bottom and 2 % of the width from the sides (18 px / 28.8 px at
+ * 1440x900, 16.9 px / 7.8 px at 390x844) and centred; a 24 px close X, colour #ccc, top right
+ * on the same inset; 44 px previous and next arrows centred on the left and right inset, drawn
+ * only while the pointer is over the overlay (opacity 0 at rest, as captured). The fade
+ * length (0.2 s) is not in the capture; it is a judgement. */
+html.lb-open { overflow: hidden; }
+.lb {
+  position: fixed; inset: 0; z-index: 1000; color: #ccc;
+  opacity: 0; visibility: hidden; transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+}
+.lb.is-open { opacity: 1; visibility: visible; transition-delay: 0s; }
+.lb-bg { position: absolute; inset: 0; background: #000; opacity: 0.95; cursor: pointer; }
+.lb-stage {
+  position: absolute; top: 2vh; bottom: 2vh; left: 2vw; right: 2vw;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.lb-img {
+  display: block; width: auto; height: auto; max-width: 100%; max-height: 100%;   /* never past its own file size */
+  transition: opacity 0.2s ease;
+}
+.lb-img.is-loading { opacity: 0; }
+.lb-btn {
+  position: absolute; z-index: 2; margin: 0; padding: 0; border: 0; background: none; color: #ccc;
+  cursor: pointer; font: inherit; appearance: none; -webkit-appearance: none;
+  display: flex; align-items: center; justify-content: center;
+}
+.lb-btn svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.lb-btn:focus-visible { outline: 2px solid #ccc; outline-offset: 2px; }
+.lb-close { top: 2vh; right: 2vw; width: 24px; height: 24px; }
+.lb-close::before { content: ""; position: absolute; inset: -10px; }      /* a bigger target than the drawn X */
+.lb-close svg { width: 16px; height: 16px; stroke-width: 1.6; }
+.lb-prev, .lb-next { top: 50%; width: 44px; height: 44px; margin-top: -22px; opacity: 0; transition: opacity 0.2s ease; }
+.lb-prev { left: 2vw; }
+.lb-next { right: 2vw; }
+.lb-prev svg, .lb-next svg { width: 12px; height: 22px; stroke-width: 1.6; }
+.lb:hover .lb-prev, .lb:hover .lb-next, .lb-prev:focus-visible, .lb-next:focus-visible { opacity: 1; }
+.lb-single .lb-prev, .lb-single .lb-next { display: none; }
+@media (hover: none) { .lb-prev, .lb-next { display: none; } }      /* a phone swipes instead */
+@media (prefers-reduced-motion: reduce) {
+  .lb, .lb-img, .lb-prev, .lb-next { transition: none; }
+}
+
+
+/* ------------------------------------------------------------ phone departures from the old site (Taylor, 12/14)
+ * The old Squarespace page had these on a phone and the rebuild first copied them.
+ * Taylor asked for them fixed after the phone audit (qa/mobile-audit/):
+ *  1. Stretched pill buttons ("about me", "let's connect") wrapped to two lines because
+ *     their grid area is narrower than the label. Keep the label on one line and let
+ *     the pill grow past its area instead.
+ *  2. Tap targets under 44 px. Each gets a larger invisible hit area; nothing moves and
+ *     nothing looks different. */
+@media (max-width: 767px) {
+  .btn--stretch { white-space: nowrap; min-width: max-content; }
+  .rte a { padding-block: 10px; margin-block: -10px; }
+}
+.blk-social a { position: relative; }
+.blk-social a::after { content: ""; position: absolute; inset: -10px; }
+.ss-btn::after { content: ""; position: absolute; inset: -8px; }
+.burger { box-sizing: content-box; border: 4px solid transparent; margin: -4px; }
+/* Home "about me" on a phone: on one line the pill is wider than its 122 px area, and
+ * centred on that area it ran off the left edge of the screen. Start it at the area's
+ * left edge so it lines up with the paragraph above it. */
+@media (max-width: 767px) {
+  .page-home .fg[style*="--rows-m:24"] .btn--stretch { align-self: flex-start !important; }
+}
